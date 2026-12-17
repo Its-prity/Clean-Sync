@@ -1,0 +1,7 @@
+customer_name,mail_id,mobile_no,joined_on,nation
+  priya sharma ,PRIYA.SHARMA@EXAMPLE.COM,+91 98765-43210,12/08/2025,india
+rohan verma,rohan.verma@example.org,(022) 2345-6789,2025-08-19,India
+PRIYA SHARMA,priya.sharma@example.com,9876543210,2025-08-20,India
+ananya roy,ananya@bad_domain,123,invalid-date,
+  kabir   das ,kabir.das@example.net,0987654321,2025/09/01,united kingdom
+

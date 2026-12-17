@@ -1,167 +1,203 @@
-# CleanSync ⚡
-> **High-Performance Customer Data Onboarding & Sanitization Web App**  
-> *Zero Data Leakage • 100% In-Browser Execution • Instant CRM Normalization*
+# CleanSync — Customer Data Cleaning & Onboarding Platform
 
-🔗 **Live Production App:** [https://cleansync-cyan.vercel.app](https://cleansync-cyan.vercel.app)
+> **Tagline:** *From messy data to meaningful data.*
 
-[![Live on Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-black?style=flat&logo=vercel)](https://cleansync-cyan.vercel.app)
-[![React](https://img.shields.io/badge/React-19-blue.svg)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-blue.svg)](https://www.typescriptlang.org/)
-[![Vite](https://img.shields.io/badge/Vite-6-purple.svg)](https://vitejs.dev/)
-[![Vitest](https://img.shields.io/badge/Tested%20with-Vitest-green.svg)](https://vitest.dev/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-emerald.svg)](LICENSE)
+CleanSync is a full-stack web application that helps teams upload raw customer CSV files, map inconsistent column headers to a standardized schema, detect data quality issues non-destructively, preview and apply cleaning transformations, review deterministic quality scores, and export formula-safe datasets.
 
 ---
 
-## 🌟 Overview
+## Problem Statement
 
-Every B2B company and SaaS platform wastes hours manual-cleaning messy customer spreadsheets during onboarding. Dirty data causes CRM sync failures, duplicate outreach, and broken email campaigns.
+Businesses frequently receive customer records from spreadsheets, CRM exports, and partner forms with inconsistent formatting:
+- Missing values (`""`, `"N/A"`, `"null"`),
+- Duplicate customer records,
+- Invalid email addresses and malformed phone numbers,
+- Leading/trailing or excessive internal whitespace,
+- Inconsistent text casing and mixed date formats.
 
-**CleanSync** automates customer data hygiene right in your browser. It parses CSV and Excel files, analyzes schema, calculates a real-time **Data Quality Health Score (0-100%)**, auto-fixes common domain typos (`@gmai.com` → `@gmail.com`), standardizes phone formats, converts names to Title Case, deduplicates contacts, and isolates unfixable records into a standalone **Quarantine stream**.
+Manual cleanup in spreadsheets is slow, repetitive, and error-prone. CleanSync makes customer data onboarding transparent, auditable, and repeatable.
 
 ---
 
-## 🏗️ Architecture
+## Features
 
-CleanSync uses a **Client-Side Heavy, Zero-Backend** architecture for maximum speed and enterprise privacy compliance:
+- **Live Analytics Dashboard:** Aggregates real counts from the database (uploaded datasets, records processed, valid/invalid/duplicate counts, average quality score, and recent activity).
+- **Validated CSV Upload & Preview:** Validates file extension, size limits, binary payloads, encoding (`UTF-8` / `Latin-1`), and duplicate/empty headers; preserves the original file intact and previews the first 20 rows.
+- **Explicit Schema Mapping:** Maps source headers (e.g., `customer_name`, `mail_id`, `mobile_no`) to CleanSync standard fields (`full_name`, `email`, `phone`, `signup_date`, `country`) with conflict validation—never silently guessing unrelated columns.
+- **7-Category Data Quality Analysis:** Detects missing values, duplicate records, invalid emails, invalid/messy phone numbers, whitespace issues, inconsistent casing, and invalid/inconsistent date formats with row numbers and suggested corrections.
+- **Preview-First Cleaning Engine:** Displays a before/after diff preview before modifying anything; confirms updates into `cleaned_data` while keeping `raw_data` immutable.
+- **Deterministic Data Quality Score & Reports:** Computes a transparent 0–100 quality score directly from database validation counts.
+- **Formula-Safe Exports & Data Lifecycle:** Exports cleaned CSV, invalid records CSV (with error reasons), and JSON reports protected against spreadsheet formula injection (`=`, `+`, `-`, `@`, `\t`, `\r`), plus full cascade deletion (`DELETE /api/datasets/{id}`).
 
+---
+
+## Technology Stack
+
+- **Frontend:** HTML5, CSS3, Vanilla JavaScript (ES Modules, `fetch` API, responsive layout)
+- **Backend:** Python, FastAPI, Pandas, Pydantic (`pydantic-settings`)
+- **Database:** SQLite (initial MVP) via SQLAlchemy ORM, structured for seamless PostgreSQL migration
+- **Testing & Tooling:** Pytest, FastAPI `TestClient` (`httpx`), Postman / Swagger UI (`/docs`), Git & GitHub
+
+---
+
+## Architecture Overview
+
+CleanSync uses a clean layered backend architecture separated from a static Vanilla JS frontend:
+
+```text
+frontend/ (HTML5 + CSS3 + Vanilla JS)
+   │  fetch() REST calls (JSON, multipart/form-data, CSV downloads)
+   ▼
+backend/app/
+   ├── api/        -> HTTP route handlers, status codes, FastAPI dependencies
+   ├── schemas/    -> Pydantic request/response contracts
+   ├── services/   -> Business logic (CSV parsing, analysis, cleaning, scoring, export)
+   ├── models/     -> SQLAlchemy ORM entities
+   └── database/   -> Engine, session management, SQLite FK pragma & PostgreSQL readiness
 ```
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│                           CleanSync Architecture                                │
-├─────────────────────┬───────────────────────────┬───────────────────────────────┤
-│ 1. INGESTION        │ 2. ENGINE (Local Browser) │ 3. PRESENTATION & EXPORTS     │
-│                     │                           │                               │
-│ ┌─────────────────┐ │ ┌───────────────────────┐ │ ┌───────────────────────────┐ │
-│ │ CSV / TSV / XLS │─┼─► Schema & Type Detector│─┼─► Data Quality Health Meter │ │
-│ │ Drag & Drop     │ │ └───────────┬───────────┘ │ │ (Real-time 0-100% Score)  │ │
-│ └─────────────────┘ │             ▼             │ ├───────────────────────────┤ │
-│ ┌─────────────────┐ │ ┌───────────────────────┐ │ │ Interactive Data Grid     │ │
-│ │ 1-Click Messy   │─┤ │ Column Mapping Engine │─┼─► • Color-coded dirty cells │ │
-│ │ Sample Loader   │ │ └───────────┬───────────┘ │ │ • Filtering (All / Errors)│ │
-│ └─────────────────┘ │             ▼             │ ├───────────────────────────┤ │
-│                     │ ┌───────────────────────┐ │ │ Before / After Diff Modal │ │
-│                     │ │ Cleaning Pipeline     │─┼─► Side-by-side cell diff    │ │
-│                     │ │ • Email Syntax & Typos│ │ ├───────────────────────────┤ │
-│                     │ │ • Phone Standardizer  │ │ │ Multi-Stream Exporters    │ │
-│                     │ │ • Title Casing Names  │ │ │ • Cleaned CSV / XLSX      │ │
-│                     │ │ • Deduplication Key   │─┼─► • Quarantine CSV (Errors) │ │
-│                     │ │ • Date Normalization  │ │ │ • Audit Changelog (JSON)  │ │
-│                     │ └───────────────────────┘ │ └───────────────────────────┘ │
-└─────────────────────┴───────────────────────────┴───────────────────────────────┘
-```
 
-### Why CleanSync Wins:
-- **100% Client-Side Privacy (Zero PII Leakage)**: Customer emails, phones, and addresses never touch an external server.
-- **Sub-150ms Processing**: Instantaneous parsing and validation of thousands of rows via Web Data Engines (`PapaParse` & `SheetJS`).
-- **Quarantine Isolation**: Incomplete or structurally broken rows are segregated for human review instead of corrupting CRM databases.
+See [docs/architecture.md](docs/architecture.md) for the full system diagram, data lifecycle flow, and security controls.
 
 ---
 
-## 🚀 Key Features
+## Database Design
 
-| Stage | Feature | Description |
-|---|---|---|
-| **Ingestion** | Drag & Drop Upload | Supports `.csv`, `.tsv`, `.xlsx`, `.xls`, `.json` |
-| **Ingestion** | 1-Click Demo Data | Instantly loads 25 realistic messy customer records with real-world issues |
-| **Audit** | Quality Health Score | 0–100% quality meter with issue counts (bad emails, malformed phones, duplicate rows) |
-| **Audit** | Column Mapping | Auto-maps uploaded messy column headers to standard target CRM schema |
-| **Cleaning** | Email Typos & Casing | Auto-fixes `@gmai.com`, `@hotmial.com`, `@yaho.com`, validates RFC regex |
-| **Cleaning** | Phone Standardization | Standardizes numbers into `(XXX) XXX-XXXX` or `+1 (XXX) XXX-XXXX` |
-| **Cleaning** | Name Title Case | Converts `jOHN dOE` / `SARAH CONNOR` to `John Doe` / `Sarah Connor` |
-| **Cleaning** | Deduplication | Detects duplicate contacts by primary key (Keep First, Keep Last, Quarantine) |
-| **Cleaning** | Date Normalization | Converts varied dates (`12/04/2023`, `Nov 12, 2022`) to ISO `YYYY-MM-DD` |
-| **Review** | Side-by-Side Diff Modal | Cell-by-cell inspection comparing raw input vs sanitized CleanSync output |
-| **Export** | Production Clean Data | Download clean `.csv` or `.xlsx` |
-| **Export** | Quarantine Stream | Standalone `.csv` download of rows needing human attention |
-| **Export** | Audit Changelog | Detailed `.json` report documenting each change, before/after values, and applied rules |
+CleanSync persists 5 relational tables in SQLAlchemy:
+
+1. **`datasets`**: Stores uploaded file metadata, safe UUID storage filename, row/column counts, original headers, JSON `schema_mapping`, lifecycle `status`, and timestamps.
+2. **`customer_records`**: Stores each row (`row_number` unique per dataset), immutable `raw_data` (JSON), optional `cleaned_data` (JSON), `is_valid`, `is_duplicate`, and `duplicate_group_id`.
+3. **`validation_issues`**: Stores each detected issue (`row_number`, `column_name`, `issue_type`, `severity`, `original_value`, `suggested_value`, `is_resolved`).
+4. **`cleaning_operations`**: Audit log of user-confirmed cleaning steps, parameters, and `affected_rows_count`.
+5. **`processing_reports`**: Stores aggregated counts, `issues_by_category`, `operations_summary`, and `quality_score` (`0 <= score <= 100`).
+
+Foreign keys use `ON DELETE CASCADE` (with `PRAGMA foreign_keys=ON` enabled on SQLite connections).
 
 ---
 
-## 📁 Project Structure
+## Data Quality Scoring Formula
 
-```
-CleanSync/
-├── index.html
-├── package.json
-├── vite.config.ts
-├── tsconfig.json
-├── tsconfig.app.json
-├── src/
-│   ├── main.tsx
-│   ├── App.tsx                     # Main state orchestrator & wizard views
-│   ├── index.css                   # Custom dark design system (Obsidian slate & emerald)
-│   ├── types/
-│   │   ├── dataset.ts              # RowData, Dataset, HealthScore, CellIssue
-│   │   ├── schema.ts               # Standard CRM schema & column mapping
-│   │   └── cleaning.ts             # Rule options, audit log, pipeline results
-│   ├── lib/
-│   │   ├── parser.ts               # Universal CSV, TSV, XLSX, JSON parser
-│   │   ├── detector.ts             # Semantic type detector & health scoring engine
-│   │   ├── exporter.ts             # Multi-stream exporter (.csv, .xlsx, .json)
-│   │   └── mockData.ts             # 25-row messy demo dataset
-│   ├── cleaning/
-│   │   ├── pipeline.ts             # Master pipeline runner
-│   │   └── rules/
-│   │       ├── emailRules.ts       # Domain typo fixer & regex validator
-│   │       ├── phoneRules.ts       # Format normalizer & digit validator
-│   │       ├── nameRules.ts        # Title Case converter & space stripper
-│   │       ├── dateRules.ts        # Universal ISO date normalizer
-│   │       └── dedupeRules.ts      # Multi-strategy duplicate detector
-│   └── components/
-│       ├── layout/
-│       │   ├── Header.tsx          # Brand, demo button, reset, GitHub link
-│       │   └── Stepper.tsx         # 3-step wizard navigation
-│       ├── upload/
-│       │   └── DropZone.tsx        # Drag & drop area + messy demo card
-│       ├── preview/
-│       │   ├── HealthGauge.tsx     # Circular score & issue breakdown
-│       │   ├── SchemaMapper.tsx    # Source to target column mapper
-│       │   ├── DataTable.tsx       # Filterable data grid with error badges
-│       │   └── DiffModal.tsx       # Side-by-side comparison modal
-│       ├── cleaning/
-│       │   └── RuleControls.tsx    # Cleaning rule switches & pipeline CTA
-│       └── export/
-│           └── ExportPanel.tsx     # Clean data, quarantine, and audit downloaders
+Every quality score is computed deterministically from live database results (never hardcoded or randomized):
+
+```text
+Score = max(0, round(100 * (
+    0.60 * (valid_records / total_records) +
+    0.25 * (1 - duplicate_records / total_records) +
+    0.15 * (1 - min(1, total_issues / (total_records * column_count)))
+), 2))
 ```
 
 ---
 
-## 💻 Quick Start
+## API Documentation
 
-### Prerequisites
-- Node.js (v18+ recommended)
-- npm or yarn or pnpm
+Interactive OpenAPI/Swagger documentation is available at `http://127.0.0.1:8000/docs` when the server is running.
 
-### Installation
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/health` | API and database health check |
+| `GET` | `/api/settings` | Non-sensitive upload limits, schema fields, and scoring formula |
+| `GET` | `/api/dashboard` | Real-time aggregated dashboard metrics and recent activity |
+| `POST` | `/api/upload` | Upload & validate CSV (`201 Created`) |
+| `GET` | `/api/datasets` | List all uploaded datasets and latest report metrics |
+| `GET` | `/api/datasets/{dataset_id}` | Get metadata and summary for one dataset |
+| `DELETE` | `/api/datasets/{dataset_id}` | Delete dataset, cascade DB records, and remove stored CSV |
+| `GET` | `/api/datasets/{dataset_id}/preview` | Preview first `limit` rows (`use_cleaned=false\|true`) |
+| `POST` | `/api/datasets/{dataset_id}/map-schema` | Save & validate column-to-schema mapping |
+| `POST` | `/api/datasets/{dataset_id}/analyze` | Run non-destructive 7-category quality analysis |
+| `POST` | `/api/datasets/{dataset_id}/clean` | Preview (`preview_only: true`) or apply (`preview_only: false`) cleaning |
+| `GET` | `/api/datasets/{dataset_id}/report` | Retrieve or generate the dataset's quality report |
+| `GET` | `/api/datasets/{dataset_id}/export` | Download `kind=cleaned`, `kind=invalid`, or `kind=report` |
+
+---
+
+## Installation & Local Setup
+
+### 1. Clone the repository
 
 ```bash
-# Clone the repository
-git clone https://github.com/Its-prity/CleanSync.git
-cd CleanSync
-
-# Install dependencies
-npm install
-
-# Start local development server
-npm run dev
+git clone https://github.com/Its-prity/Clean-Sync.git
+cd Clean-Sync
 ```
 
-Open [http://localhost:5173](http://localhost:5173) in your browser.
+### 2. Configure environment variables
 
-### Production Build
+Copy `.env.example` to `.env` (optional—sensible defaults are built in):
 
-```bash
-npm run build
+```powershell
+Copy-Item .env.example .env
 ```
 
-### Running Tests
+### 3. Create a Python virtual environment & install dependencies
 
+**Windows (PowerShell):**
+```powershell
+python -m venv backend\.venv
+backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+```
+
+**macOS / Linux:**
 ```bash
-npm test
+python3 -m venv backend/.venv
+source backend/.venv/bin/activate
+pip install -r backend/requirements.txt
+```
+
+### 4. Start the application
+
+**Windows (PowerShell):**
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+```
+
+Open **`http://127.0.0.1:8000/`** in your browser.
+
+---
+
+## Sample Datasets
+
+Two synthetic sample CSVs are provided in `sample_data/`:
+
+1. [`sample_data/customers_messy.csv`](sample_data/customers_messy.csv) — Uses standard headers (`full_name`, `email`, `phone`, `signup_date`, `country`) and demonstrates all 7 quality issue categories plus a formula-injection test row.
+2. [`sample_data/customers_alternate_headers.csv`](sample_data/customers_alternate_headers.csv) — Uses custom headers (`customer_name`, `mail_id`, `mobile_no`, `joined_on`, `nation`) to test the **Schema Mapping** workflow.
+
+---
+
+## Testing Instructions
+
+Run the isolated Pytest suite (each test runs against a temporary SQLite DB and temporary upload directory):
+
+```powershell
+backend\.venv\Scripts\python.exe -m pytest -c backend\pytest.ini backend\tests -v
 ```
 
 ---
 
-## 📄 License
+## Screenshots
 
-MIT © [Prity Shaw](https://github.com/Its-prity)
+> Add local UI screenshots under `docs/screenshots/` after running the app locally:
+> - Dashboard overview (`docs/screenshots/dashboard.png`)
+> - Upload & Schema Mapping (`docs/screenshots/upload-mapping.png`)
+> - Data Analysis issues table (`docs/screenshots/analysis.png`)
+> - Cleaning Preview diff & Reports (`docs/screenshots/cleaning-reports.png`)
+
+---
+
+## Deployment Options
+
+1. **PaaS (Render / Railway / Fly.io):**
+   - Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT` (with working directory `backend/`).
+   - Set `APP_ENV=production`, `DEBUG=false`, and `DATABASE_URL` in platform environment variables.
+2. **PostgreSQL Migration:**
+   - Provision a managed PostgreSQL instance (e.g., Render Postgres, Supabase, or Neon).
+   - Install `psycopg[binary]` and update `DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST:5432/cleansync`.
+   - SQLAlchemy models and standard column types are already PostgreSQL-compatible.
+
+---
+
+## Future Improvements
+
+- User authentication & role-based workspace isolation (JWT).
+- Alembic database migrations for versioned schema evolution.
+- Asynchronous background workers (Celery / RQ) for large CSV files (>50 MB).
+- Configurable custom regex validation rules per tenant.

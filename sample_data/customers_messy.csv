@@ -1,0 +1,11 @@
+full_name,email,phone,signup_date,country
+  alice johnson ,ALICE.JOHNSON@EXAMPLE.COM,(415) 555-0192,15/01/2025,united states
+BOB SMITH,bob.smith@example.com,+1 212-555-0148,2025-02-03,Canada
+Carol White,carol.white@invalid,12345,2025/03/10,india
+Alice Johnson,alice.johnson@example.com,415.555.0192,01-04-2025,United States
+,david.lee@example.com,9876543210,2025-04-18,UK
+Eva Brown,N/A,0987654321,not-a-date,germany
+  frank   miller ,frank.miller@example.org,(800) 555-0199,"May 05, 2025",australia
+Grace Kim,grace.kim@example.net,9999999999,2025-06-12,South Korea
+henry.adams,=CMD|'/C calc'!A0,abc-phone-123,2025-07-01,France
+Ivy Patel,ivy.patel@example.com,044-2345678,2025-07-22,India
